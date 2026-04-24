@@ -351,8 +351,10 @@ function File:attach_buffer(force, opt)
       local default_map_opt = { silent = true, nowait = true, buffer = self.bufnr }
 
       for _, mapping in ipairs(state.keymaps) do
-        local map_opt = vim.tbl_extend("force", default_map_opt, mapping[4] or {}, { buffer = self.bufnr })
-        vim.keymap.set(mapping[1], mapping[2], mapping[3], map_opt)
+        if mapping[2] ~= false then
+          local map_opt = vim.tbl_extend("force", default_map_opt, mapping[4] or {}, { buffer = self.bufnr })
+          vim.keymap.set(mapping[1], mapping[2], mapping[3], map_opt)
+        end
       end
 
       -- Diagnostics
@@ -378,9 +380,11 @@ function File:detach_buffer()
       -- Keymaps
       for lhs, mapping in pairs(state.keymaps) do
         if type(lhs) == "number" then
-          local modes = type(mapping[1]) == "table" and mapping[1] or { mapping[1] }
-          for _, mode in ipairs(modes) do
-            pcall(api.nvim_buf_del_keymap, self.bufnr, mode, mapping[2])
+          if mapping[2] ~= false then
+            local modes = type(mapping[1]) == "table" and mapping[1] or { mapping[1] }
+            for _, mode in ipairs(modes) do
+              pcall(api.nvim_buf_del_keymap, self.bufnr, mode, mapping[2])
+            end
           end
         else
           pcall(api.nvim_buf_del_keymap, self.bufnr, "n", lhs)

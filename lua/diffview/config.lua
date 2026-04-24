@@ -144,6 +144,10 @@ M.defaults = {
       { "n", "<leader>cB",  actions.conflict_choose_all("base"),    { desc = "Choose the BASE version of a conflict for the whole file" } },
       { "n", "<leader>cA",  actions.conflict_choose_all("all"),     { desc = "Choose all the versions of a conflict for the whole file" } },
       { "n", "dX",          actions.conflict_choose_all("none"),    { desc = "Delete the conflict region for the whole file" } },
+      -- Review annotations (no default keys — opt in by setting `lhs` in your config):
+      { { "n", "v" }, false, actions.review_add_comment,    { desc = "Review: add comment at cursor or range" } },
+      { "n",          false, actions.review_manage_comments, { desc = "Review: manage comments" } },
+      { "n",          false, actions.review_copy_prompt,     { desc = "Review: copy all as AI prompt and clear" } },
       unpack(actions.compat.fold_cmds),
     },
     diff1 = {
@@ -456,7 +460,7 @@ function M.extend_keymaps(...)
     end
   end
 
-  for _, ctx in ipairs(contexts) do
+  for ci, ctx in ipairs(contexts) do
     -- Expand the normal mode maps
     for lhs, rhs in pairs(ctx.subject) do
       if type(lhs) == "string" then
@@ -469,13 +473,19 @@ function M.extend_keymaps(...)
       end
     end
 
-    for _, map in ipairs(ctx.subject) do
-      for _, mode in ipairs(type(map[1]) == "table" and map[1] or { map[1] }) do
-        ctx.expanded[mode .. " " .. map[2]] = utils.vec_join(
-          mode,
-          map[2],
-          utils.vec_slice(map, 3)
-        )
+    for i, map in ipairs(ctx.subject) do
+      local lhs = map[2]
+      if lhs == false then
+        -- Opt-in placeholders: keep a single row (e.g. `{ { "n", "v" }, false, rhs, opts }`) for `vim.keymap.set`.
+        ctx.expanded["__lhs_false_" .. ci .. "_" .. i] = utils.tbl_deep_clone(map)
+      else
+        for _, mode in ipairs(type(map[1]) == "table" and map[1] or { map[1] }) do
+          ctx.expanded[mode .. " " .. lhs] = utils.vec_join(
+            mode,
+            lhs,
+            utils.vec_slice(map, 3)
+          )
+        end
       end
     end
   end
@@ -660,6 +670,7 @@ function M.setup(user_config)
   end
 
   setup_done = true
+  require("diffview.review").setup()
 end
 
 M.actions = actions

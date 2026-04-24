@@ -123,7 +123,12 @@ function HelpPanel:update_components()
       utils.err(("help_panel :: Unknown keymap group '%s'!"):format(group))
     else
       maps = utils.tbl_fmap(maps, function(v)
-        if v[1] ~= "n" then return nil end
+        local modes = v[1]
+        local has_normal = modes == "n"
+            or (type(modes) == "table" and vim.tbl_contains(modes, "n"))
+        if not has_normal then
+          return nil
+        end
         local desc = v[4] and v[4].desc
 
         if not desc then
@@ -168,13 +173,15 @@ function HelpPanel:update_components()
         local desc = mapping[5]
 
         if desc ~= "diffview_ignore" then
-          width = math.max(width, 14 + 4 + #mapping[5] + 2)
+          local lhs = mapping[2]
+          local lhs_label = lhs == false and "(opt-in)" or ("%14s"):format(lhs)
+          width = math.max(width, vim.fn.strdisplaywidth(lhs_label) + 4 + #mapping[5] + 2)
           table.insert(items, {
             name = "item",
             context = {
-              label_lhs = ("%14s"):format(mapping[2]),
+              label_lhs = lhs_label,
               label_rhs = desc,
-              mapping = mapping,
+              mapping = lhs == false and nil or mapping,
             },
           })
         end

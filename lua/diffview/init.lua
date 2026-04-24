@@ -115,6 +115,9 @@ function M.init()
   DiffviewGlobal.emitter:on("diff_buf_win_enter", function(_)
     api.nvim_exec_autocmds("User", { pattern = "DiffviewDiffBufWinEnter", modeline = false })
   end)
+  DiffviewGlobal.emitter:on("diff_buf_win_enter", function(_, bufnr)
+    require("diffview.review").replay_for_buf(bufnr)
+  end)
 
   -- Set up completion wrapper used by `vim.ui.input()`
   vim.cmd([[

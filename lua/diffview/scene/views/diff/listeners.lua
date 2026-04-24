@@ -329,5 +329,16 @@ return function(view)
       local dir = view.panel:get_dir_at_cursor()
       if dir then view.panel:toggle_item_fold(dir) end
     end,
+    review_add_comment = function()
+      require("diffview.review").add_comment({ input_prompt = "Comment: " })
+    end,
+    review_manage_comments = function()
+      require("diffview.review").manage_comments({ input_prompt = "Comment: " })
+    end,
+    review_copy_prompt = function()
+      require("diffview.review").copy_prompt({
+        preamble = "Please address the following code review comments:",
+      })
+    end,
   }
 end
